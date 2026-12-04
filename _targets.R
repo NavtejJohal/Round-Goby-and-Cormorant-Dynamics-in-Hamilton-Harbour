@@ -23,6 +23,15 @@ list(
   tar_target(nest_data, fix_nest_data(comb_data)),#separate cormorant data set 2002-2022 for easier simulation
   tar_target(cormorant_residual_sd, model_cormorant_trend(nest_data)), #modelling cormorant data to simulate future years
   tar_target(designs, create_four_designs(4000, cormorant_residual_sd, sites, nest_data)), #simulate future cormorant years with a estimated average of 4000 and normally distributed deviations
-  tar_target(power_analysis, run_power_analysis(designs, nsim=1000)),#Run power analysis can change nsim (should be 1000)
-  tar_target(power_plots, plot_power_analysis(power_analysis[[2]]))#power analysis plots 
+  tar_target(power_analysis, run_power_analysis(designs, nsim=1000)),#Run power analysis, can change nsim (should be 1000)
+  tar_target(power_plots, plot_power_analysis(power_analysis[[2]])),#power analysis plots [[2]] refers to grabbing the summary
+  # GLMM simulations
+  tar_target(comb_data_z, get_z_data(comb_data = comb_data, nest_data = nest_data)), # z transform data
+  tar_target(sim1, get_sim1(comb_data = comb_data_z)), # simulate using the following model ~cormorant+year+(1+year+cormorant|site)+(1|year)
+  tar_target(sim2, get_sim2(comb_data = comb_data_z)), # simulate using ~cormorant+year+(1+year*cormorant|site)+(1|year)
+  tar_target(sim1_plot, plot_simulation(sim = sim1, comb_data = comb_data_z)),
+  tar_target(sim2_plot, plot_simulation(sim = sim2, comb_data = comb_data_z))  
 )
+
+
+
