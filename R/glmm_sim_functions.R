@@ -77,7 +77,7 @@ get_sim2 <- function(
       ),
       nrow = 4,
       byrow = TRUE
-    ), # 3 by 3 correlation matrix (intercept, year, nest - across and down)
+    ), # 4 by 4 correlation matrix (intercept, year, nest, interaction - across and down)
     params = list(
       beta = c(0,-0.2,-0.4), # intercept, active nests, year
       betadisp = log(0.6), # 0.3 is residual sd

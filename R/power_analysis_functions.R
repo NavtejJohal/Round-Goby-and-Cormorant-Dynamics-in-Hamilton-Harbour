@@ -146,8 +146,7 @@ run_simulation <- function(
     beta_true,
     beta_year = -0.4,
     residual_sd = 0.7,
-    ryear_sd = 0.4,
-    rsite_sd = 0.5,
+    theta, 
     nsim = 10,
     seed = 123
 ) {
@@ -159,11 +158,8 @@ run_simulation <- function(
       beta_true, # active nests
       beta_year
     ),
-    betadisp = 2 * log(residual_sd),
-    theta = c(
-      log(ryear_sd),
-      log(rsite_sd)
-    )
+    betadisp = log(residual_sd),
+    theta = theta
   )
   
   # Simulate datasets
@@ -249,9 +245,14 @@ run_power_analysis <- function(
     beta_cormorant = c(0,-0.1,-0.2,-0.3), #list of beta values
     beta_year, #all the rest are preset in the simulate function
     residual_sd,
-    ryear_sd,
-    rsite_sd,
-    nsim = 10
+    theta,
+    nsim = 10,
+    sim_formula = ~
+      Active_Nests_z + Year_z +
+      (1 | Year_f) + (1 | Site),
+    model_formula = Fish_Abundance_z ~
+      Active_Nests_z + Year_z +
+      (1 | Year_f) + (1 | Site)
 ){
   ## prepping running loop of simulations
   # Creating result lists
@@ -273,8 +274,12 @@ run_power_analysis <- function(
       output <- run_simulation(
         design = current_design,
         beta_true = current_beta,
+        residual_sd = residual_sd,
         nsim = nsim, # number of simulations per loop
-        seed = 1000 + counter
+        seed = 1000 + counter,
+        sim_formula = sim_formula, # the model formula
+        model_formula = model_formula,
+        theta = theta,
       )
       
       # Save individual simulation results
