@@ -23,7 +23,7 @@ list(
   tar_target(nest_data, fix_nest_data(comb_data)),#separate cormorant data set 2002-2022 for easier simulation
   tar_target(cormorant_residual_sd, model_cormorant_trend(nest_data)), #modelling cormorant data to simulate future years
   tar_target(designs, create_four_designs(4000, cormorant_residual_sd, sites, nest_data)), #simulate future cormorant years with a estimated average of 4000 and normally distributed deviations
-  tar_target(power_analysis, run_power_analysis(designs, nsim=10, theta = log(c(0.4, 0.5)), residual_sd = 0.7)),#Run power analysis, can change nsim (should be 1000)
+  tar_target(power_analysis, run_power_analysis(designs, nsim=1000, theta = log(c(0.4, 0.5)), residual_sd = 0.7)),#Run power analysis, can change nsim (should be 1000)
   tar_target(power_plots, plot_power_analysis(power_analysis[[2]])),#power analysis plots [[2]] refers to grabbing the summary
   ## Testing GLMM simulations 1 and 2
   tar_target(comb_data_z, get_z_data(comb_data = comb_data, nest_data = nest_data)), # z transform data
@@ -34,7 +34,7 @@ list(
   ## Power analysis for models 1 and 2 then plots:
   tar_target(sim1_corr_power_analysis, run_power_analysis( # power analysis for sim 1 with non 0 correlations
     designs, 
-    nsim=10, 
+    nsim=1000, 
     sim_formula = ~ Active_Nests_z + Year_z + (1 | Year_f) + (1 + Year_z + Active_Nests_z | Site),
     model_formula = Fish_Abundance_z ~ Active_Nests_z + Year_z + (1 | Year_f) + (1 + Year_z + Active_Nests_z | Site),
     theta = c(
@@ -53,12 +53,12 @@ list(
       log(0.50) # year sd
       ),
     residual_sd = 0.6,
-    beta_cormorant = c(0,-0.1,-0.2,-0.3)
+    beta_cormorant = -0.2 # one value to save computing time
     )
   ),
   tar_target(sim1_no_corr_power_analysis, run_power_analysis( # power analysis for sim 1 with correlations equal to 0
     designs, 
-    nsim=10, 
+    nsim=1000, 
     sim_formula = ~ Active_Nests_z + Year_z + (1 | Year_f) + (1 + Year_z + Active_Nests_z | Site),
     model_formula = Fish_Abundance_z ~ Active_Nests_z + Year_z + (1 | Year_f) + (1 + Year_z + Active_Nests_z | Site),
     theta = c(
@@ -77,12 +77,12 @@ list(
       log(0.50) # year sd
       ),
     residual_sd = 0.6,
-    beta_cormorant = c(0,-0.1,-0.2,-0.3)
+    beta_cormorant = -0.2 # one value to save computing time
     )
   ),
   tar_target(sim2_corr_power_analysis, run_power_analysis( # power analysis for sim 2 with correlations not equal to 0
     designs, 
-    nsim=10, 
+    nsim=1000, 
     sim_formula = ~ Active_Nests_z + Year_z + (1 | Year_f) + (1 + Year_z*Active_Nests_z | Site),
     model_formula = Fish_Abundance_z ~ Active_Nests_z + Year_z + (1 | Year_f) + (1 + Year_z*Active_Nests_z | Site),
     theta = c(
@@ -102,12 +102,12 @@ list(
       log(0.50) # year sd
       ),
     residual_sd = 0.6,
-    beta_cormorant = c(0,-0.1,-0.2,-0.3)
+    beta_cormorant = -0.2 # one value to save computing time
     )
   ),
   tar_target(sim2_no_corr_power_analysis, run_power_analysis( # power analysis for sim 2 with correlations equal to 0
     designs, 
-    nsim=10, 
+    nsim=1000, 
     sim_formula = ~ Active_Nests_z + Year_z + (1 | Year_f) + (1 + Year_z*Active_Nests_z | Site),
     model_formula = Fish_Abundance_z ~ Active_Nests_z + Year_z + (1 | Year_f) + (1 + Year_z*Active_Nests_z | Site),
     theta = c(
