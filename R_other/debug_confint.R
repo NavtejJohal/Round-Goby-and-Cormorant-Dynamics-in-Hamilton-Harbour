@@ -1,0 +1,34 @@
+## from Round-Goby-and-Cormorant-Dynamics-in-Hamilton-Harbour/ repo
+library(targets)
+tar_source()
+tar_load(designs)
+library(tidyverse)
+library(broom.mixed)
+
+set.seed(200)
+tt <- system.time({
+sim1_corr_power_analysis <- run_power_analysis( # power analysis for sim 1 with non 0 correlations
+    designs, 
+  nsim=100,
+    sim_formula = ~ Active_Nests_z + Year_z + (1 | Year_f) + (1 + Year_z + Active_Nests_z | Site),
+    model_formula = Fish_Abundance_z ~ Active_Nests_z + Year_z + (1 | Year_f) + (1 + Year_z + Active_Nests_z | Site),
+    theta = c(
+      log(c(0.2, 0.3, 0.5)), #site: site-int, site-year, site-nest
+      glmmTMB::put_cor(
+        matrix(
+          c(
+            1.00, -0.70,  0.20, # int-int correlation, int-year(trend), int-nest(trend)
+            -0.70,  1.00, -0.50, #..., year-year, year-nest
+            0.20, -0.50,  1.00 #..., ..., nest-nest
+            ),
+          nrow = 3,
+          byrow = TRUE
+          )
+        ), # 3 by 3 correlation matrix (intercept, year, nest - across and down)), #correlation matrix
+      log(0.50) # year sd
+      ),
+    residual_sd = 0.6,
+  beta_cormorant = -0.2, # one value to save computing time,
+  .progress = TRUE
+    )
+})

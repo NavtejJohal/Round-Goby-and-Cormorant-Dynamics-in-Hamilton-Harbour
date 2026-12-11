@@ -124,7 +124,15 @@ make_output_design <- function(n_years, cormorantData, sites) {
     )
 }
 
-# Create datasets for all 4 year amounts
+## Create datasets for all 4 year amounts
+
+## BMB: you should use purrr::map() here, e.g.
+## yr_vec <- c(21, 25, 30, 40)
+## yr_names <- paste(yr_vec, "years") ## or sprintf() or glue::glue()
+## names(yr_vec) <- yr_names
+## corm_data <- purrr::map(yr_vec,
+##      ~ make_annual_cormorant_data(., <etc.>))
+## design_data <- purrr::map2(yr_vec, corm_data, ~make_output_design(.x, .y, sites))
 create_four_designs <- function(proposedAvgNests = 4000, cormorant_residual_sd, sites, nest_data){ #4000 avg nests
   list(
     "21 years" = make_output_design(21, make_annual_cormorant_data(21,proposedAvgNests,cormorant_residual_sd, nest_data), sites),
@@ -148,7 +156,8 @@ run_simulation <- function(
     residual_sd = 0.7,
     theta, 
     nsim = 10,
-    seed = 123
+    seed = 123,
+    .progress = FALSE
 ) {
   
   # Define parameters
@@ -174,8 +183,11 @@ run_simulation <- function(
   
   ## Fit the model to each simulated dataset
   # Save the results of each simulation
-  results <- map_dfr(seq_len(nsim), function(i) {
-    
+  results <- map_dfr(seq_len(nsim),
+   .progress = .progress,
+   function(i) {
+
+    ## BMB: this function should probably be defined externally?
     sim_data <- design
     
     sim_data$Fish_Abundance_z <-
@@ -252,8 +264,9 @@ run_power_analysis <- function(
       (1 | Year_f) + (1 | Site),
     model_formula = Fish_Abundance_z ~
       Active_Nests_z + Year_z +
-      (1 | Year_f) + (1 | Site)
-){
+      (1 | Year_f) + (1 | Site),
+    ...  ## pass to run_simulation()
+) {
   ## prepping running loop of simulations
   # Creating result lists
   all_replicates <- list()
@@ -265,9 +278,8 @@ run_power_analysis <- function(
   for (design_name in names(designs)) {
     
     current_design <- designs[[design_name]]
-    
-    for (j in 1:length(beta_cormorant)) {
-      
+
+    for (j in seq_along(beta_cormorant)) {
       current_beta <- beta_cormorant[j]
       
       # Run simulations and model fits
@@ -280,6 +292,7 @@ run_power_analysis <- function(
         sim_formula = sim_formula, # the model formula
         model_formula = model_formula,
         theta = theta,
+        ...
       )
       
       # Save individual simulation results
