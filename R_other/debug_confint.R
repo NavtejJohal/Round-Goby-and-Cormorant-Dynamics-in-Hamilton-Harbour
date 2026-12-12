@@ -41,8 +41,8 @@ if (file.exists(fn)) {
   saveRDS(sim1, file = fn)
 }
 
-## check summary; it indeed has NaN/NA/NA  values, want to avoid
-sim1[[1]]
+## check replicates for NaN values
+sim1$replicates |> filter(is.na(std.error))
+## figure out counter number for replicate 7, 25 years
 
 ## redo individual runs that failed, to experiment
-
