@@ -183,7 +183,7 @@ run_simulation <- function(
   
   ## Fit the model to each simulated dataset
   # Save the results of each simulation
-  results <- map_dfr(seq_len(nsim),
+  results <- map(seq_len(nsim),
    .progress = .progress,
    function(i) {
 
@@ -199,30 +199,39 @@ run_simulation <- function(
         family = gaussian,
         data = sim_data
       )
+     return(fit)
+   })
+  return(results)
+} ##
+
+tidy_simulations <- function(fits) {
+  map_dfr(.id = "replicate",
+          .x = fits,
+          .f = function(x) {
+            tidy_fit <-
+              broom.mixed::tidy(
+                             x,
+                             effects = "fixed",
+                             component = "cond",
+                             conf.int = TRUE,
+                             conf.level = 0.95,
+                             conf.method = "wald"
+                           )
+            ## Save the effect of cormorants on nests
+            cormorant_result <- tidy_fit |>
+              filter(term == "Active_Nests_z")
     
-    tidy_fit <-
-      broom.mixed::tidy(
-        fit,
-        effects = "fixed",
-        component = "cond",
-        conf.int = TRUE,
-        conf.level = 0.95,
-        conf.method = "wald"
-      )
-    # Save the effect of cormorants on nests
-    cormorant_result <- tidy_fit |>
-      filter(term == "Active_Nests_z")
-    
-    tibble(
-      replicate = i,
-      estimate = cormorant_result$estimate[1],
-      std.error = cormorant_result$std.error[1],
-      conf.low = cormorant_result$conf.low[1],
-      conf.high = cormorant_result$conf.high[1],
-    )
-  })
-  
-  # Calculate analysis measures: estimate mean, bias, RMSE, CI width, power
+            tibble(
+              estimate = cormorant_result$estimate[1],
+              std.error = cormorant_result$std.error[1],
+              conf.low = cormorant_result$conf.low[1],
+              conf.high = cormorant_result$conf.high[1],
+              )
+          })
+}
+
+summarize_results <- function(results, beta_true) {
+  ## Calculate analysis measures: estimate mean, bias, RMSE, CI width, power
   summary_results <- results |>
     summarise(
       
@@ -246,10 +255,8 @@ run_simulation <- function(
       power = mean(conf.high < 0)
     )
   
-  list(
-    replicates = results,
-    summary = summary_results
-  )
+  return(summary_results)
+  
 }
 
 run_power_analysis <- function(
@@ -283,7 +290,7 @@ run_power_analysis <- function(
       current_beta <- beta_cormorant[j]
       
       # Run simulations and model fits
-      output <- run_simulation(
+      simulations <- run_simulation(
         design = current_design,
         beta_true = current_beta,
         residual_sd = residual_sd,
@@ -293,30 +300,30 @@ run_power_analysis <- function(
         model_formula = model_formula,
         theta = theta,
         ...
-      )
-      
-      # Save individual simulation results
-      all_replicates[[counter]] <-
-        output$replicates |>
-        mutate(
+      ) |> tidy_simulations()
+
+      output <- summarize_results(simulations, current_beta)
+
+      finalize <- function(x) {
+        mutate(x,
           sample_size = design_name,
           n_years = length(unique(current_design$Year)),
           beta_true = current_beta
         )
+      }
       
-      # Save summary statistics
-      all_summaries[[counter]] <-
-        output$summary |>
-        mutate(
-          sample_size = design_name,
-          n_years = length(unique(current_design$Year)),
-          beta_true = current_beta
-        )
+      ## Save individual simulation results
+      all_replicates[[counter]] <- finalize(simulations)
+
+      ## Save summary statistics
+      all_summaries[[counter]] <- finalize(output)
       
       counter <- counter + 1
-    }
-  }
-  return(list(bind_rows(all_replicates), bind_rows(all_summaries))) # output all replicate data and summary data
+
+    } ## loop over betas
+  } ## loop over designs
+  return(list(replicates = bind_rows(all_replicates),
+              summaries = bind_rows(all_summaries))) # output all replicate data and summary data
 }
 
 plot_power_analysis <- function(power_analysis_summary = power_analysis[[2]]){
