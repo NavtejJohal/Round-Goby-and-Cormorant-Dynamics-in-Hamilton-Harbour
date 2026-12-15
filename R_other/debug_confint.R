@@ -1,5 +1,7 @@
 ## run from Round-Goby-and-Cormorant-Dynamics-in-Hamilton-Harbour/ repo
-## 
+##
+remotes::install_github("glmmTMB/glmmTMB/glmmTMB",
+                        
 library(targets)
 tar_source()
 tar_load(designs)
