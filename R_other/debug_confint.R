@@ -1,6 +1,9 @@
 ## run from Round-Goby-and-Cormorant-Dynamics-in-Hamilton-Harbour/ repo
-##
-remotes::install_github("glmmTMB/glmmTMB/glmmTMB",
+
+## need to re-install glmmTMB
+## install.packages('glmmTMB',
+##     repos = c('https://glmmtmb.r-universe.dev', 'https://cloud.r-project.org'))
+
                         
 library(targets)
 tar_source()
